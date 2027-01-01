@@ -71,6 +71,10 @@
       filter: invert(0.8);
       cursor: pointer;
     }
+
+    .donut-segment {
+      transition: stroke-dasharray 0.55s cubic-bezier(0.22, 1, 0.36, 1), stroke-dashoffset 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
   </style>
 </head>
 <body class="min-h-screen bg-slate-950 text-slate-100 antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
@@ -217,12 +221,51 @@
           <span id="rotationReminderText" class="leading-snug">Fokus Malam Hari Ini: Memuat...</span>
         </div>
 
-        <!-- Summary Counts & Dual-Color Progress Bar -->
+        <!-- Summary Counts, Daily Circle Chart & Dual-Color Progress Bar -->
         <div class="space-y-3">
-          <div class="flex flex-wrap items-end justify-between gap-2">
-            <div>
-              <span id="dailySuccessPercent" class="text-2xl sm:text-3xl font-extrabold text-[#22c55e]">0%</span>
-              <span class="text-xs text-slate-400 ml-1.5">berhasil hari ini</span>
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+              <!-- Compact Daily Green/Red Circle Chart -->
+              <div class="relative w-16 h-16 shrink-0" aria-label="Statistik lingkaran harian berhasil dan gagal">
+                <svg class="w-full h-full -rotate-90" viewBox="0 0 100 100">
+                  <circle cx="50" cy="50" r="40" fill="none" stroke="#1e293b" stroke-width="11" />
+                  <circle
+                    id="dailyDonutSuccess"
+                    class="donut-segment"
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#22c55e"
+                    stroke-width="11"
+                    stroke-dasharray="0 251.33"
+                    stroke-dashoffset="0"
+                  />
+                  <circle
+                    id="dailyDonutFail"
+                    class="donut-segment"
+                    cx="50"
+                    cy="50"
+                    r="40"
+                    fill="none"
+                    stroke="#ef4444"
+                    stroke-width="11"
+                    stroke-dasharray="0 251.33"
+                    stroke-dashoffset="0"
+                  />
+                </svg>
+                <div class="absolute inset-0 flex flex-col items-center justify-center">
+                  <span id="dailyDonutCenter" class="text-xs font-extrabold text-[#4ade80] leading-none">0%</span>
+                </div>
+              </div>
+
+              <div>
+                <span id="dailySuccessPercent" class="text-2xl sm:text-3xl font-extrabold text-[#22c55e]">0%</span>
+                <span class="text-xs text-slate-400 ml-1.5">berhasil hari ini</span>
+                <div class="text-[11px] text-slate-400 mt-0.5">
+                  Hijau <span id="dailyRatioSuccess" class="text-[#4ade80] font-semibold">0%</span> &bull; Merah <span id="dailyRatioFail" class="text-[#f87171] font-semibold">0%</span>
+                </div>
+              </div>
             </div>
 
             <!-- Counts: Berhasil (Hijau), Gagal (Merah), Belum (Abu) -->
@@ -316,7 +359,12 @@
         <div class="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4 sm:p-5">
           <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
             <span>Current Streak</span>
-            <span class="text-emerald-400">🔥</span>
+            <span class="w-7 h-7 rounded-lg bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3c.5 3.5-2 5.5-2 8.5a4 4 0 008 0c0-2.5-1.5-4.5-2.5-6-.5 1.5-1.5 2-2.5 2 .5-1.5 0-3-1-4.5z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M8.5 14.5A5.5 5.5 0 0012 21a5.5 5.5 0 005.5-5.5c0-1.5-.5-3-1.5-4" />
+              </svg>
+            </span>
           </div>
           <div class="text-2xl font-extrabold text-white"><span id="kpiCurrentStreak">0</span> <span class="text-xs sm:text-sm font-medium text-slate-400">hari</span></div>
           <div class="text-[11px] text-slate-400 mt-1.5">Target &ge;70% berhasil</div>
@@ -326,7 +374,11 @@
         <div class="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4 sm:p-5">
           <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
             <span>Rata-rata Berhasil</span>
-            <span class="text-cyan-400">📈</span>
+            <span class="w-7 h-7 rounded-lg bg-cyan-500/15 text-cyan-400 flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M3 17l6-6 4 4 8-8M15 7h6v6" />
+              </svg>
+            </span>
           </div>
           <div class="text-2xl font-extrabold text-cyan-400"><span id="kpiAvgSuccess">0</span>%</div>
           <div class="text-[11px] text-slate-400 mt-1.5">Dari <span id="kpiActiveDays" class="text-slate-200 font-semibold">0</span> hari aktif</div>
@@ -336,7 +388,11 @@
         <div class="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4 sm:p-5">
           <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
             <span>Total Berhasil</span>
-            <span class="w-3.5 h-3.5 rounded-full bg-[#22c55e] shadow-sm shadow-[#22c55e]/50"></span>
+            <span class="w-7 h-7 rounded-lg bg-[#22c55e]/15 text-[#4ade80] flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </span>
           </div>
           <div class="text-2xl font-extrabold text-[#4ade80]" id="kpiTotalSuccess">0</div>
           <div class="text-[11px] text-slate-400 mt-1.5">Lingkaran hijau tercapai</div>
@@ -346,10 +402,126 @@
         <div class="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-4 sm:p-5">
           <div class="flex items-center justify-between text-xs text-slate-400 mb-2">
             <span>Total Gagal</span>
-            <span class="w-3.5 h-3.5 rounded-full bg-[#ef4444] shadow-sm shadow-[#ef4444]/50"></span>
+            <span class="w-7 h-7 rounded-lg bg-[#ef4444]/15 text-[#f87171] flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </span>
           </div>
           <div class="text-2xl font-extrabold text-[#f87171]" id="kpiTotalFail">0</div>
           <div class="text-[11px] text-slate-400 mt-1.5">Lingkaran merah tercatat</div>
+        </div>
+      </section>
+
+      <!-- 1.5 Statistik Lingkaran Merah & Hijau (Donut Chart) -->
+      <section class="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-5 sm:p-6">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white">Statistik Lingkaran Hijau &amp; Merah</h2>
+            <p class="text-xs text-slate-400">Perbandingan proporsi Berhasil (hijau) dan Gagal (merah) dalam bentuk lingkaran</p>
+          </div>
+
+          <div class="inline-flex bg-slate-950 p-1 rounded-xl border border-slate-800 self-start sm:self-auto">
+            <button
+              id="donutRangeAllBtn"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 transition cursor-pointer"
+            >
+              Semua
+            </button>
+            <button
+              id="donutRange30Btn"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition cursor-pointer"
+            >
+              30 Hari
+            </button>
+            <button
+              id="donutRange7Btn"
+              type="button"
+              class="px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition cursor-pointer"
+            >
+              7 Hari
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+          <!-- SVG Donut Chart -->
+          <div class="flex items-center justify-center">
+            <div class="relative w-48 h-48 sm:w-52 sm:h-52">
+              <svg class="w-full h-full -rotate-90 drop-shadow-[0_0_18px_rgba(34,197,94,0.12)]" viewBox="0 0 180 180">
+                <circle cx="90" cy="90" r="70" fill="none" stroke="#1e293b" stroke-width="20" />
+                <circle
+                  id="statsDonutSuccess"
+                  class="donut-segment"
+                  cx="90"
+                  cy="90"
+                  r="70"
+                  fill="none"
+                  stroke="#22c55e"
+                  stroke-width="20"
+                  stroke-dasharray="0 439.82"
+                  stroke-dashoffset="0"
+                />
+                <circle
+                  id="statsDonutFail"
+                  class="donut-segment"
+                  cx="90"
+                  cy="90"
+                  r="70"
+                  fill="none"
+                  stroke="#ef4444"
+                  stroke-width="20"
+                  stroke-dasharray="0 439.82"
+                  stroke-dashoffset="0"
+                />
+              </svg>
+              <div class="absolute inset-0 flex flex-col items-center justify-center text-center pointer-events-none">
+                <span class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Berhasil</span>
+                <span id="statsDonutCenterPct" class="text-3xl font-extrabold text-[#4ade80] leading-tight">0%</span>
+                <span id="statsDonutCenterSub" class="text-[11px] text-slate-400 mt-0.5">0 tercatat</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Rincian Hijau vs Merah -->
+          <div class="space-y-3">
+            <div class="p-4 rounded-xl bg-[#22c55e]/[0.08] border border-[#22c55e]/30 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-full bg-[#22c55e]/20 border border-[#22c55e]/40 text-[#4ade80] flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                  </svg>
+                </span>
+                <div>
+                  <div class="text-xs font-semibold text-[#4ade80]">Berhasil (Hijau)</div>
+                  <div class="text-[11px] text-slate-400"><span id="statsDonutSuccessCount">0</span> target tercapai</div>
+                </div>
+              </div>
+              <div id="statsDonutSuccessPct" class="text-xl font-extrabold text-[#4ade80]">0%</div>
+            </div>
+
+            <div class="p-4 rounded-xl bg-[#ef4444]/[0.08] border border-[#ef4444]/30 flex items-center justify-between gap-3">
+              <div class="flex items-center gap-3">
+                <span class="w-9 h-9 rounded-full bg-[#ef4444]/20 border border-[#ef4444]/40 text-[#f87171] flex items-center justify-center shrink-0">
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+                  </svg>
+                </span>
+                <div>
+                  <div class="text-xs font-semibold text-[#f87171]">Gagal (Merah)</div>
+                  <div class="text-[11px] text-slate-400"><span id="statsDonutFailCount">0</span> target gagal</div>
+                </div>
+              </div>
+              <div id="statsDonutFailPct" class="text-xl font-extrabold text-[#f87171]">0%</div>
+            </div>
+
+            <div class="px-3.5 py-2.5 rounded-xl bg-slate-950/75 border border-slate-800/80 flex items-center justify-between text-xs text-slate-400">
+              <span>Total status tercatat (Hijau + Merah)</span>
+              <span id="statsDonutTotalDecided" class="font-bold text-slate-200">0</span>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -449,7 +621,11 @@
       <section class="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div class="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-5 sm:p-6">
           <div class="flex items-center gap-2.5 mb-4">
-            <span class="w-8 h-8 rounded-xl bg-[#22c55e]/15 text-[#4ade80] flex items-center justify-center text-sm font-bold">✓</span>
+            <span class="w-8 h-8 rounded-xl bg-[#22c55e]/15 text-[#4ade80] flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+              </svg>
+            </span>
             <div>
               <h2 class="text-base font-bold text-white">Kebiasaan Terkuat</h2>
               <p class="text-xs text-slate-400">Lingkaran hijau terbanyak &amp; riwayat 7 hari</p>
@@ -462,7 +638,11 @@
 
         <div class="bg-slate-900/80 border border-slate-800/80 rounded-2xl p-5 sm:p-6">
           <div class="flex items-center gap-2.5 mb-4">
-            <span class="w-8 h-8 rounded-xl bg-[#ef4444]/15 text-[#f87171] flex items-center justify-center text-sm font-bold">✕</span>
+            <span class="w-8 h-8 rounded-xl bg-[#ef4444]/15 text-[#f87171] flex items-center justify-center">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </span>
             <div>
               <h2 class="text-base font-bold text-white">Paling Sering Gagal</h2>
               <p class="text-xs text-slate-400">Lingkaran merah terbanyak &amp; riwayat 7 hari</p>
@@ -485,41 +665,56 @@
           <button
             id="simulateDemoBtn"
             type="button"
-            class="px-4 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-xs sm:text-sm font-semibold transition cursor-pointer"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-xs sm:text-sm font-semibold transition cursor-pointer"
           >
-            ✨ Simulasi Data 14 Hari (Demo)
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" />
+            </svg>
+            Simulasi Data 14 Hari (Demo)
           </button>
 
           <button
             id="clearDemoBtn"
             type="button"
-            class="px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs sm:text-sm font-semibold transition cursor-pointer"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 text-amber-300 border border-amber-500/30 text-xs sm:text-sm font-semibold transition cursor-pointer"
           >
-            🧹 Hapus Data Demo
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 14l9-9m-9 9l-3 3m3-3l3 3m-6 0H4l-1-1 9-9 4 4-6 6zm8 4H8" />
+            </svg>
+            Hapus Data Demo
           </button>
 
           <button
             id="exportJsonBtn"
             type="button"
-            class="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs sm:text-sm font-semibold transition cursor-pointer"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 text-xs sm:text-sm font-semibold transition cursor-pointer"
           >
-            ⬇️ Ekspor JSON
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V3" />
+            </svg>
+            Ekspor JSON
           </button>
 
           <label
             for="importJsonInput"
-            class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-semibold transition cursor-pointer"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 text-xs sm:text-sm font-semibold transition cursor-pointer"
           >
-            ⬆️ Impor JSON
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M17 8l-5-5m0 0L7 8m5-5v12" />
+            </svg>
+            Impor JSON
           </label>
           <input id="importJsonInput" type="file" accept="application/json,.json" class="hidden" />
 
           <button
             id="resetAllBtn"
             type="button"
-            class="px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs sm:text-sm font-semibold transition cursor-pointer"
+            class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 text-xs sm:text-sm font-semibold transition cursor-pointer"
           >
-            🗑️ Reset Data
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+            </svg>
+            Reset Data
           </button>
         </div>
       </section>
@@ -600,11 +795,31 @@
       };
 
       const TIME_BLOCKS = [
-        { id: 'pagi', label: 'Pagi', icon: '🌅' },
-        { id: 'siang', label: 'Sekolah & Siang', icon: '☀️' },
-        { id: 'sore', label: 'Sore & Olahraga', icon: '💪' },
-        { id: 'malam', label: 'Malam & Deep Work', icon: '💻' },
-        { id: 'tidur', label: 'Anti-PMO & Tidur', icon: '🌙' }
+        {
+          id: 'pagi',
+          label: 'Pagi',
+          icon: '<svg class="w-4 h-4 text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v3m6.364 1.636l-2.121 2.121M21 15h-3M6 15H3m3.636-7.364l2.121 2.121M16 15a4 4 0 10-8 0m-5 4h18" /></svg>'
+        },
+        {
+          id: 'siang',
+          label: 'Sekolah & Siang',
+          icon: '<svg class="w-4 h-4 text-yellow-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path stroke-linecap="round" stroke-linejoin="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41" /></svg>'
+        },
+        {
+          id: 'sore',
+          label: 'Sore & Olahraga',
+          icon: '<svg class="w-4 h-4 text-teal-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6.5 7.5v9m11-9v9M3.5 9.5v5m17-5v5M6.5 12h11" /></svg>'
+        },
+        {
+          id: 'malam',
+          label: 'Malam & Deep Work',
+          icon: '<svg class="w-4 h-4 text-indigo-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h12a2 2 0 012 2v9H4V6zm-2 11h20l-1.5 2h-17L2 17z" /></svg>'
+        },
+        {
+          id: 'tidur',
+          label: 'Anti-PMO & Tidur',
+          icon: '<svg class="w-4 h-4 text-violet-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z" /></svg>'
+        }
       ];
 
       // Fokus rotasi malam berdasarkan hari (0 = Minggu .. 6 = Sabtu)
@@ -833,6 +1048,7 @@
       let selectedDateKey = todayKey;
       let activeCategory = 'Semua';
       let chartRange = 7;
+      let donutRange = 'all';
       let pendingModalAction = null;
 
       // Tabs
@@ -853,6 +1069,11 @@
       const resetDayBtn = document.getElementById('resetDayBtn');
       const rotationReminderText = document.getElementById('rotationReminderText');
       const dailySuccessPercent = document.getElementById('dailySuccessPercent');
+      const dailyDonutSuccess = document.getElementById('dailyDonutSuccess');
+      const dailyDonutFail = document.getElementById('dailyDonutFail');
+      const dailyDonutCenter = document.getElementById('dailyDonutCenter');
+      const dailyRatioSuccess = document.getElementById('dailyRatioSuccess');
+      const dailyRatioFail = document.getElementById('dailyRatioFail');
       const countSuccess = document.getElementById('countSuccess');
       const countFail = document.getElementById('countFail');
       const countPending = document.getElementById('countPending');
@@ -871,6 +1092,18 @@
       const kpiActiveDays = document.getElementById('kpiActiveDays');
       const kpiTotalSuccess = document.getElementById('kpiTotalSuccess');
       const kpiTotalFail = document.getElementById('kpiTotalFail');
+      const donutRangeAllBtn = document.getElementById('donutRangeAllBtn');
+      const donutRange30Btn = document.getElementById('donutRange30Btn');
+      const donutRange7Btn = document.getElementById('donutRange7Btn');
+      const statsDonutSuccess = document.getElementById('statsDonutSuccess');
+      const statsDonutFail = document.getElementById('statsDonutFail');
+      const statsDonutCenterPct = document.getElementById('statsDonutCenterPct');
+      const statsDonutCenterSub = document.getElementById('statsDonutCenterSub');
+      const statsDonutSuccessCount = document.getElementById('statsDonutSuccessCount');
+      const statsDonutFailCount = document.getElementById('statsDonutFailCount');
+      const statsDonutSuccessPct = document.getElementById('statsDonutSuccessPct');
+      const statsDonutFailPct = document.getElementById('statsDonutFailPct');
+      const statsDonutTotalDecided = document.getElementById('statsDonutTotalDecided');
       const chartRange7Btn = document.getElementById('chartRange7Btn');
       const chartRange30Btn = document.getElementById('chartRange30Btn');
       const chartTooltipText = document.getElementById('chartTooltipText');
@@ -1013,6 +1246,19 @@
 
         headerStreak.textContent = calculateCurrentStreak();
         dailySuccessPercent.textContent = `${stats.successPct}%`;
+        dailyDonutCenter.textContent = `${stats.successPct}%`;
+        dailyRatioSuccess.textContent = `${stats.successPct}%`;
+        dailyRatioFail.textContent = `${stats.failPct}%`;
+
+        // Update Compact Daily Donut Chart (r=40, C=251.3274)
+        const dailyC = 2 * Math.PI * 40;
+        const dailyGreenLen = stats.total === 0 ? 0 : (stats.success / stats.total) * dailyC;
+        const dailyRedLen = stats.total === 0 ? 0 : (stats.fail / stats.total) * dailyC;
+        dailyDonutSuccess.setAttribute('stroke-dasharray', `${dailyGreenLen.toFixed(2)} ${dailyC.toFixed(2)}`);
+        dailyDonutSuccess.setAttribute('stroke-dashoffset', '0');
+        dailyDonutFail.setAttribute('stroke-dasharray', `${dailyRedLen.toFixed(2)} ${dailyC.toFixed(2)}`);
+        dailyDonutFail.setAttribute('stroke-dashoffset', `${(-dailyGreenLen).toFixed(2)}`);
+
         countSuccess.textContent = stats.success;
         countFail.textContent = stats.fail;
         countPending.textContent = stats.pending;
@@ -1083,7 +1329,7 @@
           const headerEl = document.createElement('div');
           headerEl.className = 'flex items-center gap-2 px-1';
           headerEl.innerHTML = `
-            <span class="text-sm">${block.icon}</span>
+            <span class="flex items-center justify-center shrink-0">${block.icon}</span>
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">${block.label}</h3>
             <div class="flex-1 h-px bg-slate-800/80 ml-1"></div>
           `;
@@ -1245,10 +1491,58 @@
         kpiTotalSuccess.textContent = totalSuccess;
         kpiTotalFail.textContent = totalFail;
 
+        renderStatsDonutChart(activeKeys);
         renderBarChart();
         renderCircleTracker();
         renderCategoryBreakdown(activeKeys);
         renderHabitAnalysis(activeKeys);
+      }
+
+      function renderStatsDonutChart(activeKeys) {
+        const activeBtnClass = 'px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-500 text-slate-950 transition cursor-pointer';
+        const idleBtnClass = 'px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 transition cursor-pointer';
+
+        donutRangeAllBtn.className = donutRange === 'all' ? activeBtnClass : idleBtnClass;
+        donutRange30Btn.className = donutRange === 30 ? activeBtnClass : idleBtnClass;
+        donutRange7Btn.className = donutRange === 7 ? activeBtnClass : idleBtnClass;
+
+        let keysToSum = [];
+        if (donutRange === 'all') {
+          keysToSum = activeKeys;
+        } else {
+          for (let i = 0; i < donutRange; i++) {
+            keysToSum.push(addDays(todayKey, -i));
+          }
+        }
+
+        let greenCount = 0;
+        let redCount = 0;
+        keysToSum.forEach(k => {
+          const st = computeDayStats(getDayRecord(allData, k));
+          greenCount += st.success;
+          redCount += st.fail;
+        });
+
+        const totalDecided = greenCount + redCount;
+        const greenPct = totalDecided === 0 ? 0 : Math.round((greenCount / totalDecided) * 100);
+        const redPct = totalDecided === 0 ? 0 : 100 - greenPct;
+
+        const C = 2 * Math.PI * 70; // 439.82297
+        const greenLen = totalDecided === 0 ? 0 : (greenCount / totalDecided) * C;
+        const redLen = totalDecided === 0 ? 0 : (redCount / totalDecided) * C;
+
+        statsDonutSuccess.setAttribute('stroke-dasharray', `${greenLen.toFixed(2)} ${C.toFixed(2)}`);
+        statsDonutSuccess.setAttribute('stroke-dashoffset', '0');
+        statsDonutFail.setAttribute('stroke-dasharray', `${redLen.toFixed(2)} ${C.toFixed(2)}`);
+        statsDonutFail.setAttribute('stroke-dashoffset', `${(-greenLen).toFixed(2)}`);
+
+        statsDonutCenterPct.textContent = `${greenPct}%`;
+        statsDonutCenterSub.textContent = `${totalDecided} tercatat`;
+        statsDonutSuccessCount.textContent = greenCount;
+        statsDonutFailCount.textContent = redCount;
+        statsDonutSuccessPct.textContent = `${greenPct}%`;
+        statsDonutFailPct.textContent = `${redPct}%`;
+        statsDonutTotalDecided.textContent = totalDecided;
       }
 
       function renderBarChart() {
@@ -1327,7 +1621,7 @@
           circle.textContent = key.slice(8);
 
           const updateTip = () => {
-            circleTrackerTooltip.innerHTML = `<strong class="text-white">${formatLongDate(key)}</strong> &mdash; <span class="text-[#4ade80] font-semibold">● ${stats.success} Berhasil</span> &bull; <span class="text-[#f87171] font-semibold">● ${stats.fail} Gagal</span>`;
+            circleTrackerTooltip.innerHTML = `<strong class="text-white">${formatLongDate(key)}</strong> &mdash; <span class="inline-flex items-center gap-1 text-[#4ade80] font-semibold"><span class="w-2 h-2 rounded-full bg-[#22c55e]"></span>${stats.success} Berhasil</span> &bull; <span class="inline-flex items-center gap-1 text-[#f87171] font-semibold"><span class="w-2 h-2 rounded-full bg-[#ef4444]"></span>${stats.fail} Gagal</span>`;
           };
 
           circle.addEventListener('mouseenter', updateTip);
@@ -1435,8 +1729,8 @@
             }).join('');
 
             const metricText = mode === 'success'
-              ? `<span class="text-xs font-extrabold text-[#4ade80]">${item.successCount} ✓</span>`
-              : `<span class="text-xs font-extrabold text-[#f87171]">${item.failCount} ✕</span>`;
+              ? `<span class="inline-flex items-center gap-1 text-xs font-extrabold text-[#4ade80]">${item.successCount}<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg></span>`
+              : `<span class="inline-flex items-center gap-1 text-xs font-extrabold text-[#f87171]">${item.failCount}<svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.6" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg></span>`;
 
             const el = document.createElement('div');
             el.className = 'p-3 rounded-xl bg-slate-950/75 border border-slate-800/80 space-y-2';
@@ -1531,6 +1825,20 @@
             showToast('Checklist tanggal ini direset');
           }
         );
+      });
+
+      // Donut Range Toggle
+      donutRangeAllBtn.addEventListener('click', () => {
+        donutRange = 'all';
+        renderStatsDonutChart(getActiveDayKeys());
+      });
+      donutRange30Btn.addEventListener('click', () => {
+        donutRange = 30;
+        renderStatsDonutChart(getActiveDayKeys());
+      });
+      donutRange7Btn.addEventListener('click', () => {
+        donutRange = 7;
+        renderStatsDonutChart(getActiveDayKeys());
       });
 
       // Chart Range Toggle
