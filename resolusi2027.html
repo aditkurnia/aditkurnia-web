@@ -143,6 +143,12 @@
               <span id="dateStatusBadge" class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-400 border border-emerald-500/25">
                 Hari Ini
               </span>
+              <span id="holidayBadge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30">
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span id="holidayBadgeText">Libur Nasional</span>
+              </span>
               <span id="demoDayBadge" class="hidden inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/25">
                 Data Demo
               </span>
@@ -187,6 +193,18 @@
               >
                 Hari Ini
               </button>
+
+              <button
+                id="toggleHolidayBtn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700/80 text-xs font-semibold transition cursor-pointer"
+                title="Aktifkan atau nonaktifkan kondisi Libur Nasional untuk tanggal ini"
+              >
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span id="toggleHolidayBtnText">Mode Libur</span>
+              </button>
             </div>
           </div>
 
@@ -216,8 +234,8 @@
         </div>
 
         <!-- Quick Rotation Reminder Pill -->
-        <div class="flex items-center gap-2.5 bg-indigo-500/10 border border-indigo-500/25 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-indigo-200">
-          <span class="w-2 h-2 rounded-full bg-cyan-400 shrink-0 animate-pulse"></span>
+        <div id="rotationReminderBox" class="flex items-center gap-2.5 bg-indigo-500/10 border border-indigo-500/25 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-indigo-200 transition-colors">
+          <span id="rotationReminderDot" class="w-2 h-2 rounded-full bg-cyan-400 shrink-0 animate-pulse"></span>
           <span id="rotationReminderText" class="leading-snug">Fokus Malam Hari Ini: Memuat...</span>
         </div>
 
@@ -822,8 +840,56 @@
         }
       ];
 
-      // Fokus rotasi malam berdasarkan hari (0 = Minggu .. 6 = Sabtu)
-      function getNightRotationInfo(dayIndex) {
+      // Daftar Hari Libur Nasional & Cuti Bersama Indonesia 2027 (SKB 3 Menteri)
+      const NATIONAL_HOLIDAYS_2027 = {
+        '2027-01-01': { name: 'Tahun Baru 2027 Masehi', type: 'nasional' },
+        '2027-01-05': { name: 'Isra Mikraj Nabi Muhammad SAW', type: 'nasional' },
+        '2027-02-05': { name: 'Cuti Bersama Tahun Baru Imlek', type: 'cuti' },
+        '2027-02-06': { name: 'Tahun Baru Imlek 2578 Kongzili', type: 'nasional' },
+        '2027-03-08': { name: 'Hari Suci Nyepi (Tahun Baru Saka 1949)', type: 'nasional' },
+        '2027-03-09': { name: 'Cuti Bersama Hari Raya Idulfitri', type: 'cuti' },
+        '2027-03-10': { name: 'Hari Raya Idulfitri 1448 Hijriah', type: 'nasional' },
+        '2027-03-11': { name: 'Hari Raya Idulfitri 1448 Hijriah', type: 'nasional' },
+        '2027-03-12': { name: 'Cuti Bersama Hari Raya Idulfitri', type: 'cuti' },
+        '2027-03-15': { name: 'Cuti Bersama Hari Raya Idulfitri', type: 'cuti' },
+        '2027-03-25': { name: 'Cuti Bersama Wafat Yesus Kristus', type: 'cuti' },
+        '2027-03-26': { name: 'Wafat Yesus Kristus (Jumat Agung)', type: 'nasional' },
+        '2027-03-28': { name: 'Kebangkitan Yesus Kristus (Paskah)', type: 'nasional' },
+        '2027-05-01': { name: 'Hari Buruh Internasional', type: 'nasional' },
+        '2027-05-06': { name: 'Kenaikan Yesus Kristus', type: 'nasional' },
+        '2027-05-17': { name: 'Hari Raya Iduladha 1448 Hijriah', type: 'nasional' },
+        '2027-05-18': { name: 'Cuti Bersama Hari Raya Iduladha', type: 'cuti' },
+        '2027-05-19': { name: 'Cuti Bersama Hari Raya Waisak', type: 'cuti' },
+        '2027-05-20': { name: 'Hari Raya Waisak 2571 BE', type: 'nasional' },
+        '2027-06-01': { name: 'Hari Lahir Pancasila', type: 'nasional' },
+        '2027-06-06': { name: 'Tahun Baru Islam 1449 Hijriah', type: 'nasional' },
+        '2027-08-15': { name: 'Maulid Nabi Muhammad SAW', type: 'nasional' },
+        '2027-08-17': { name: 'Hari Kemerdekaan Republik Indonesia', type: 'nasional' },
+        '2027-12-24': { name: 'Cuti Bersama Hari Raya Natal', type: 'cuti' },
+        '2027-12-25': { name: 'Kelahiran Yesus Kristus (Natal)', type: 'nasional' },
+        '2027-12-26': { name: 'Isra Mikraj Nabi Muhammad SAW', type: 'nasional' }
+      };
+
+      function getHolidayInfo(dateKey, record) {
+        const official = NATIONAL_HOLIDAYS_2027[dateKey] || null;
+        const override = record && typeof record.holidayOverride === 'boolean' ? record.holidayOverride : null;
+        const isHoliday = override !== null ? override : Boolean(official);
+        return {
+          isHoliday,
+          official,
+          override
+        };
+      }
+
+      // Fokus rotasi malam berdasarkan hari (0 = Minggu .. 6 = Sabtu) & kondisi libur nasional
+      function getNightRotationInfo(dayIndex, holidayInfo) {
+        if (holidayInfo && holidayInfo.isHoliday) {
+          const label = holidayInfo.official ? holidayInfo.official.name : 'Libur Nasional';
+          return {
+            short: 'Libur Nasional: Proyek Besar & Pendalaman MTK / Gambar',
+            full: `Mode Libur Nasional (${label}): Bebas sekolah! Fokus Proyek Besar, Pendalaman MTK / Gambar & istirahat berkualitas`
+          };
+        }
         if (dayIndex === 1 || dayIndex === 3 || dayIndex === 5) {
           return {
             short: 'Sen/Rab/Jum: Ngoding & Game Dev',
@@ -842,9 +908,10 @@
         };
       }
 
-      // 11 Tugas Inti Resolusi 2027 (termasuk Belajar Gambar)
-      function getCoreTasks(dayIndex) {
-        const rot = getNightRotationInfo(dayIndex);
+      // 11 Tugas Inti Resolusi 2027 (menyesuaikan otomatis saat Libur Nasional)
+      function getCoreTasks(dayIndex, holidayInfo) {
+        const isHoliday = Boolean(holidayInfo && holidayInfo.isHoliday);
+        const rot = getNightRotationInfo(dayIndex, holidayInfo);
         return [
           {
             id: 't1',
@@ -859,7 +926,9 @@
             block: 'pagi',
             time: '05.30 – 06.15',
             title: 'Belajar MTK (20–30 menit latihan soal) & tanpa sarapan',
-            desc: 'Cukup air putih atau teh tawar sebelum berangkat sekolah.',
+            desc: isHoliday
+              ? 'Cukup air putih atau teh tawar (hari libur, tetap jaga ritme pagi).'
+              : 'Cukup air putih atau teh tawar sebelum berangkat sekolah.',
             category: 'MTK'
           },
           {
@@ -874,8 +943,12 @@
             id: 't4',
             block: 'sore',
             time: '15.00 – 15.45',
-            title: 'Pulang sekolah, Ibadah Ashar & istirahat tanpa rebahan buka HP',
-            desc: 'Hindari jam rawan doom scrolling sepulang sekolah.',
+            title: isHoliday
+              ? 'Ibadah Ashar & istirahat sore tanpa rebahan buka HP'
+              : 'Pulang sekolah, Ibadah Ashar & istirahat tanpa rebahan buka HP',
+            desc: isHoliday
+              ? 'Hindari jam rawan doom scrolling di sore hari libur.'
+              : 'Hindari jam rawan doom scrolling sepulang sekolah.',
             category: 'Disiplin'
           },
           {
@@ -906,7 +979,9 @@
             id: 't8',
             block: 'malam',
             time: '19.15 – 20.00',
-            title: 'Tugas sekolah & persiapan magang / Cybersecurity / Ngoding',
+            title: isHoliday
+              ? 'Proyek Besar / Cybersecurity / Ngoding & persiapan magang'
+              : 'Tugas sekolah & persiapan magang / Cybersecurity / Ngoding',
             desc: rot.short,
             category: 'IT/Coding',
             isHighlight: true
@@ -1005,11 +1080,12 @@
 
       function getDayRecord(allData, dateKey) {
         const rec = allData[dateKey];
-        if (!rec) return { statuses: {}, customTasks: [], isDemo: false };
+        if (!rec) return { statuses: {}, customTasks: [], isDemo: false, holidayOverride: null };
         return {
           statuses: rec.statuses && typeof rec.statuses === 'object' ? rec.statuses : {},
           customTasks: Array.isArray(rec.customTasks) ? rec.customTasks : [],
-          isDemo: Boolean(rec.isDemo)
+          isDemo: Boolean(rec.isDemo),
+          holidayOverride: typeof rec.holidayOverride === 'boolean' ? rec.holidayOverride : null
         };
       }
 
@@ -1059,14 +1135,20 @@
 
       // Checklist DOM
       const dateStatusBadge = document.getElementById('dateStatusBadge');
+      const holidayBadge = document.getElementById('holidayBadge');
+      const holidayBadgeText = document.getElementById('holidayBadgeText');
       const demoDayBadge = document.getElementById('demoDayBadge');
       const selectedDateText = document.getElementById('selectedDateText');
       const datePickerInput = document.getElementById('datePickerInput');
       const prevDateBtn = document.getElementById('prevDateBtn');
       const nextDateBtn = document.getElementById('nextDateBtn');
       const jumpTodayBtn = document.getElementById('jumpTodayBtn');
+      const toggleHolidayBtn = document.getElementById('toggleHolidayBtn');
+      const toggleHolidayBtnText = document.getElementById('toggleHolidayBtnText');
       const headerStreak = document.getElementById('headerStreak');
       const resetDayBtn = document.getElementById('resetDayBtn');
+      const rotationReminderBox = document.getElementById('rotationReminderBox');
+      const rotationReminderDot = document.getElementById('rotationReminderDot');
       const rotationReminderText = document.getElementById('rotationReminderText');
       const dailySuccessPercent = document.getElementById('dailySuccessPercent');
       const dailyDonutSuccess = document.getElementById('dailyDonutSuccess');
@@ -1219,13 +1301,40 @@
         const record = getDayRecord(allData, selectedDateKey);
         const stats = computeDayStats(record);
         const dayIndex = fromDateKey(selectedDateKey).getDay();
-        const tasks = getCoreTasks(dayIndex);
-        const rot = getNightRotationInfo(dayIndex);
+        const holidayInfo = getHolidayInfo(selectedDateKey, record);
+        const tasks = getCoreTasks(dayIndex, holidayInfo);
+        const rot = getNightRotationInfo(dayIndex, holidayInfo);
 
         // Header Tanggal
         selectedDateText.textContent = formatLongDate(selectedDateKey);
         datePickerInput.value = selectedDateKey;
         rotationReminderText.textContent = rot.full;
+
+        // Holiday Badge, Banner Styling & Manual Toggle Button
+        if (holidayInfo.isHoliday) {
+          const isCuti = holidayInfo.official && holidayInfo.official.type === 'cuti';
+          const badgeLabel = holidayInfo.official
+            ? `${isCuti ? 'Cuti Bersama' : 'Libur Nasional'}: ${holidayInfo.official.name}`
+            : 'Libur Nasional (Manual)';
+
+          holidayBadgeText.textContent = badgeLabel;
+          holidayBadge.className = isCuti
+            ? 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30'
+            : 'inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-rose-500/15 text-rose-300 border border-rose-500/30';
+
+          toggleHolidayBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border border-rose-500/40 text-xs font-semibold transition cursor-pointer';
+          toggleHolidayBtnText.textContent = 'Libur Aktif';
+
+          rotationReminderBox.className = 'flex items-center gap-2.5 bg-rose-500/10 border border-rose-500/30 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-rose-200 transition-colors';
+          rotationReminderDot.className = 'w-2 h-2 rounded-full bg-rose-400 shrink-0 animate-pulse';
+        } else {
+          holidayBadge.className = 'hidden';
+          toggleHolidayBtn.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-300 border border-slate-700/80 text-xs font-semibold transition cursor-pointer';
+          toggleHolidayBtnText.textContent = 'Mode Libur';
+
+          rotationReminderBox.className = 'flex items-center gap-2.5 bg-indigo-500/10 border border-indigo-500/25 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm text-indigo-200 transition-colors';
+          rotationReminderDot.className = 'w-2 h-2 rounded-full bg-cyan-400 shrink-0 animate-pulse';
+        }
 
         if (selectedDateKey === todayKey) {
           dateStatusBadge.textContent = 'Hari Ini';
@@ -1326,11 +1435,12 @@
           const groupEl = document.createElement('div');
           groupEl.className = 'space-y-2.5';
 
+          const blockLabel = (block.id === 'siang' && holidayInfo.isHoliday) ? 'Siang & Libur' : block.label;
           const headerEl = document.createElement('div');
           headerEl.className = 'flex items-center gap-2 px-1';
           headerEl.innerHTML = `
             <span class="flex items-center justify-center shrink-0">${block.icon}</span>
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">${block.label}</h3>
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">${blockLabel}</h3>
             <div class="flex-1 h-px bg-slate-800/80 ml-1"></div>
           `;
           groupEl.appendChild(headerEl);
@@ -1601,10 +1711,14 @@
 
         for (let i = 34; i >= 0; i--) {
           const key = addDays(todayKey, -i);
-          const stats = computeDayStats(getDayRecord(allData, key));
+          const rec = getDayRecord(allData, key);
+          const stats = computeDayStats(rec);
+          const holidayInfo = getHolidayInfo(key, rec);
           const isToday = key === todayKey;
 
-          let colorClass = 'bg-slate-800/80 border-slate-700/80 text-slate-500';
+          let colorClass = holidayInfo.isHoliday
+            ? 'bg-slate-800/80 border-rose-500/50 text-rose-300'
+            : 'bg-slate-800/80 border-slate-700/80 text-slate-500';
           if (stats.hasActivity) {
             if (stats.successPct >= 70) {
               colorClass = 'bg-[#22c55e] border-[#4ade80] text-slate-950 font-bold shadow-sm shadow-[#22c55e]/30';
@@ -1620,8 +1734,12 @@
           circle.className = `w-8 h-8 sm:w-9 sm:h-9 rounded-full border text-[10px] flex items-center justify-center transition hover:scale-110 cursor-pointer ${colorClass} ${isToday ? 'ring-2 ring-white ring-offset-2 ring-offset-slate-900' : ''}`;
           circle.textContent = key.slice(8);
 
+          const holidayTag = holidayInfo.isHoliday
+            ? ` <span class="text-rose-300 font-medium">(${holidayInfo.official ? holidayInfo.official.name : 'Libur Nasional'})</span>`
+            : '';
+
           const updateTip = () => {
-            circleTrackerTooltip.innerHTML = `<strong class="text-white">${formatLongDate(key)}</strong> &mdash; <span class="inline-flex items-center gap-1 text-[#4ade80] font-semibold"><span class="w-2 h-2 rounded-full bg-[#22c55e]"></span>${stats.success} Berhasil</span> &bull; <span class="inline-flex items-center gap-1 text-[#f87171] font-semibold"><span class="w-2 h-2 rounded-full bg-[#ef4444]"></span>${stats.fail} Gagal</span>`;
+            circleTrackerTooltip.innerHTML = `<strong class="text-white">${formatLongDate(key)}</strong>${holidayTag} &mdash; <span class="inline-flex items-center gap-1 text-[#4ade80] font-semibold"><span class="w-2 h-2 rounded-full bg-[#22c55e]"></span>${stats.success} Berhasil</span> &bull; <span class="inline-flex items-center gap-1 text-[#f87171] font-semibold"><span class="w-2 h-2 rounded-full bg-[#ef4444]"></span>${stats.fail} Gagal</span>`;
           };
 
           circle.addEventListener('mouseenter', updateTip);
@@ -1789,6 +1907,17 @@
       jumpTodayBtn.addEventListener('click', () => {
         selectedDateKey = todayKey;
         renderChecklistTab();
+      });
+      toggleHolidayBtn.addEventListener('click', () => {
+        const updated = getDayRecord(allData, selectedDateKey);
+        const current = getHolidayInfo(selectedDateKey, updated);
+        const nextVal = !current.isHoliday;
+        const defaultVal = Boolean(current.official);
+        updated.holidayOverride = (nextVal === defaultVal) ? null : nextVal;
+        allData[selectedDateKey] = updated;
+        saveAllData(allData);
+        renderChecklistTab();
+        showToast(nextVal ? 'Mode Libur Nasional diaktifkan' : 'Mode Libur Nasional dinonaktifkan');
       });
       datePickerInput.addEventListener('change', (e) => {
         if (e.target.value) {
