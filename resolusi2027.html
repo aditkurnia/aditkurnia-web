@@ -205,6 +205,18 @@
                 </svg>
                 <span id="toggleHolidayBtnText">Mode Libur</span>
               </button>
+
+              <button
+                id="syncElevBotBtn"
+                type="button"
+                class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-cyan-500/15 hover:bg-cyan-500/25 text-cyan-300 border border-cyan-500/30 text-xs font-semibold transition cursor-pointer"
+                title="Tarik status terbaru dari ElevBot (GitHub Gist)"
+              >
+                <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                <span id="syncElevBotText">Sync ElevBot</span>
+              </button>
             </div>
           </div>
 
@@ -2209,9 +2221,83 @@
       });
 
       // =========================================================================
-      // 9. INISIALISASI & AUTO-REFRESH KUNCI WAKTU
+      // 9. SYNC OTOMATIS DARI ELEVBOT (READ-ONLY SECRET GIST)
+      // =========================================================================
+      const ELEVBOT_GIST_RAW_URL = 'https://gist.githubusercontent.com/aditkurnia/69a6913e0fb5c1d9732fa26c55ff7b8d/raw/resolusi2027.json';
+      const syncElevBotBtn = document.getElementById('syncElevBotBtn');
+      const syncElevBotText = document.getElementById('syncElevBotText');
+
+      function mergeFromElevBot(local, remote) {
+        const out = JSON.parse(JSON.stringify(local && typeof local === 'object' ? local : {}));
+        if (!remote || typeof remote !== 'object') return out;
+        Object.keys(remote).forEach(key => {
+          const inc = remote[key];
+          if (!inc || typeof inc !== 'object') return;
+          const cur = out[key] && typeof out[key] === 'object'
+            ? out[key]
+            : { statuses: {}, customTasks: [], isDemo: false, holidayOverride: null };
+          const mergedStatuses = { ...(cur.statuses || {}) };
+          if (inc.statuses && typeof inc.statuses === 'object') {
+            Object.keys(inc.statuses).forEach(taskId => {
+              const curVal = mergedStatuses[taskId];
+              const incVal = inc.statuses[taskId];
+              if (curVal === 'success' || curVal === 'fail') return;
+              if (incVal === 'success' || incVal === 'fail') {
+                mergedStatuses[taskId] = incVal;
+              }
+            });
+          }
+          const customMap = new Map();
+          (Array.isArray(cur.customTasks) ? cur.customTasks : []).forEach(ct => {
+            if (ct && ct.id) customMap.set(ct.id, { ...ct });
+          });
+          (Array.isArray(inc.customTasks) ? inc.customTasks : []).forEach(ct => {
+            if (!ct || !ct.id) return;
+            const ex = customMap.get(ct.id);
+            if (!ex) customMap.set(ct.id, { ...ct });
+            else if (ex.status !== 'success' && ex.status !== 'fail' && (ct.status === 'success' || ct.status === 'fail')) {
+              ex.status = ct.status;
+            }
+          });
+          out[key] = {
+            statuses: mergedStatuses,
+            customTasks: Array.from(customMap.values()),
+            isDemo: Boolean(cur.isDemo && inc.isDemo),
+            holidayOverride: typeof inc.holidayOverride === 'boolean' ? inc.holidayOverride : (typeof cur.holidayOverride === 'boolean' ? cur.holidayOverride : null)
+          };
+        });
+        return out;
+      }
+
+      async function syncWithElevBot(showFeedback) {
+        if (syncElevBotText) syncElevBotText.textContent = 'Sync...';
+        try {
+          const resp = await fetch(`${ELEVBOT_GIST_RAW_URL}?t=${Date.now()}`, { cache: 'no-store' });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const remote = await resp.json();
+          if (remote && typeof remote === 'object' && !Array.isArray(remote)) {
+            allData = mergeFromElevBot(allData, remote);
+            saveAllData(allData);
+            if (!panelChecklist.classList.contains('hidden')) renderChecklistTab();
+            else renderStatsTab();
+          }
+          if (syncElevBotText) syncElevBotText.textContent = 'ElevBot Synced';
+          if (showFeedback) showToast('Data berhasil disinkronkan dari ElevBot');
+        } catch (err) {
+          if (syncElevBotText) syncElevBotText.textContent = 'Sync ElevBot';
+          if (showFeedback) showToast('Gagal sync dari ElevBot');
+        }
+      }
+
+      if (syncElevBotBtn) {
+        syncElevBotBtn.addEventListener('click', () => syncWithElevBot(true));
+      }
+
+      // =========================================================================
+      // 10. INISIALISASI & AUTO-REFRESH KUNCI WAKTU
       // =========================================================================
       renderChecklistTab();
+      syncWithElevBot(false);
       setInterval(() => {
         if (!panelChecklist.classList.contains('hidden')) {
           renderChecklistTab();
