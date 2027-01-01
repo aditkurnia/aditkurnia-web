@@ -2277,13 +2277,14 @@
           const rawText = (await resp.text()).replace(/^\uFEFF/, '').trim() || '{}';
           const remote = JSON.parse(rawText);
           if (remote && typeof remote === 'object' && !Array.isArray(remote)) {
-            allData = mergeFromElevBot(allData, remote);
+            // ElevBot (Gist) menjadi sumber utama agar tampilan website selalu sama dengan ElevBot
+            allData = remote;
             saveAllData(allData);
             if (!panelChecklist.classList.contains('hidden')) renderChecklistTab();
             else renderStatsTab();
           }
           if (syncElevBotText) syncElevBotText.textContent = 'ElevBot Synced';
-          if (showFeedback) showToast('Data berhasil disinkronkan dari ElevBot');
+          if (showFeedback) showToast('Data berhasil disamakan dengan ElevBot');
         } catch (err) {
           if (syncElevBotText) syncElevBotText.textContent = 'Sync ElevBot';
           if (showFeedback) showToast('Gagal sync dari ElevBot');
