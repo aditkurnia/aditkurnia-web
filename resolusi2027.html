@@ -2274,7 +2274,8 @@
         try {
           const resp = await fetch(`${ELEVBOT_GIST_RAW_URL}?t=${Date.now()}`, { cache: 'no-store' });
           if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-          const remote = await resp.json();
+          const rawText = (await resp.text()).replace(/^\uFEFF/, '').trim() || '{}';
+          const remote = JSON.parse(rawText);
           if (remote && typeof remote === 'object' && !Array.isArray(remote)) {
             allData = mergeFromElevBot(allData, remote);
             saveAllData(allData);
