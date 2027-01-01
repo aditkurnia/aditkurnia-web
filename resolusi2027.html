@@ -1273,12 +1273,72 @@
       }
 
       // =========================================================================
-      // 5. RENDER TAB 1: CHECKLIST HARIAN (TRI-STATE GREEN/RED CIRCLES)
+      // 5. RENDER TAB 1: CHECKLIST HARIAN (TIME-LOCK & PERMANENT ONCE SET)
       // =========================================================================
+      function parseTaskUnlockTime(timeRangeStr) {
+        // Ambil jam selesai dari format "HH.MM – HH.MM" (misal "21.30 – 22.00" -> 22.00)
+        const parts = String(timeRangeStr || '').split(/[–—-]/);
+        const targetPart = (parts.length > 1 ? parts[1] : parts[0]).trim();
+        const match = targetPart.match(/(\d{1,2})[.:](\d{2})/);
+        if (!match) return null;
+        const hours = Number(match[1]);
+        const minutes = Number(match[2]);
+        return {
+          minutes: hours * 60 + minutes,
+          label: `${String(hours).padStart(2, '0')}.${String(minutes).padStart(2, '0')}`
+        };
+      }
+
+      function getTaskTimeLock(dateKey, task) {
+        const currentTodayKey = toDateKey(new Date());
+        if (dateKey < currentTodayKey) {
+          return { locked: false, reason: '' };
+        }
+        if (dateKey > currentTodayKey) {
+          return { locked: true, label: 'Belum tiba', reason: 'Tanggal ini belum tiba' };
+        }
+
+        const unlock = parseTaskUnlockTime(task.time);
+        if (!unlock) return { locked: false, reason: '' };
+
+        const now = new Date();
+        const nowMinutes = now.getHours() * 60 + now.getMinutes();
+        if (nowMinutes < unlock.minutes) {
+          return {
+            locked: true,
+            label: `Buka ${unlock.label}`,
+            reason: `Belum waktunya! Bisa diisi mulai pukul ${unlock.label}`
+          };
+        }
+        return { locked: false, reason: '' };
+      }
+
+      const LOCK_ICON_SVG = '<svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>';
+      const CLOCK_ICON_SVG = '<svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"/></svg>';
+
       function setCoreTaskStatus(taskId, targetStatus) {
         const updated = getDayRecord(allData, selectedDateKey);
         const current = updated.statuses[taskId] || 'pending';
-        updated.statuses[taskId] = (current === targetStatus) ? 'pending' : targetStatus;
+
+        // Permanen: jika sudah Berhasil atau Gagal, tidak bisa diubah lagi
+        if (current === 'success' || current === 'fail') {
+          showToast('Status sudah terkunci dan tidak bisa diubah lagi');
+          return;
+        }
+
+        // Cek kondisi waktu
+        const dayIndex = fromDateKey(selectedDateKey).getDay();
+        const holidayInfo = getHolidayInfo(selectedDateKey, updated);
+        const task = getCoreTasks(dayIndex, holidayInfo).find(t => t.id === taskId);
+        if (task) {
+          const lockInfo = getTaskTimeLock(selectedDateKey, task);
+          if (lockInfo.locked) {
+            showToast(lockInfo.reason);
+            return;
+          }
+        }
+
+        updated.statuses[taskId] = targetStatus;
         updated.isDemo = false;
         allData[selectedDateKey] = updated;
         saveAllData(allData);
@@ -1288,9 +1348,15 @@
       function setCustomTaskStatus(customId, targetStatus) {
         const updated = getDayRecord(allData, selectedDateKey);
         const target = updated.customTasks.find(x => x.id === customId);
-        if (target) {
-          target.status = (target.status === targetStatus) ? 'pending' : targetStatus;
+        if (!target) return;
+
+        // Permanen: jika sudah Berhasil atau Gagal, tidak bisa diubah lagi
+        if (target.status === 'success' || target.status === 'fail') {
+          showToast('Status sudah terkunci dan tidak bisa diubah lagi');
+          return;
         }
+
+        target.status = targetStatus;
         updated.isDemo = false;
         allData[selectedDateKey] = updated;
         saveAllData(allData);
@@ -1447,6 +1513,9 @@
 
           blockTasks.forEach(task => {
             const st = record.statuses[task.id] || 'pending';
+            const isDecided = st === 'success' || st === 'fail';
+            const lockInfo = isDecided ? { locked: false, reason: '' } : getTaskTimeLock(selectedDateKey, task);
+            const isTimeLocked = !isDecided && lockInfo.locked;
             const badgeStyle = CATEGORY_BADGES[task.category] || 'bg-slate-800 text-slate-300 border-slate-700';
 
             let cardClasses = 'bg-slate-900/85 border-slate-800/90 hover:border-slate-700';
@@ -1454,7 +1523,19 @@
               cardClasses = 'bg-[#22c55e]/[0.08] border-[#22c55e]/35 task-success';
             } else if (st === 'fail') {
               cardClasses = 'bg-[#ef4444]/[0.08] border-[#ef4444]/35 task-fail';
+            } else if (isTimeLocked) {
+              cardClasses = 'bg-slate-900/45 border-slate-800/60 opacity-80';
             }
+
+            const statusChip = isDecided
+              ? `<span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md border ${
+                  st === 'success'
+                    ? 'bg-[#22c55e]/10 text-[#4ade80] border-[#22c55e]/25'
+                    : 'bg-[#ef4444]/10 text-[#f87171] border-[#ef4444]/25'
+                }">${LOCK_ICON_SVG} Terkunci</span>`
+              : isTimeLocked
+              ? `<span class="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-300 border border-amber-500/25">${CLOCK_ICON_SVG} ${lockInfo.label}</span>`
+              : '';
 
             const card = document.createElement('div');
             card.className = `flex items-center justify-between gap-3 sm:gap-4 p-4 rounded-2xl border transition-all ${cardClasses}`;
@@ -1465,6 +1546,7 @@
               <div class="flex flex-wrap items-center gap-2 mb-1">
                 <span class="text-[11px] font-bold tracking-wide px-2 py-0.5 rounded-md bg-slate-800/90 text-slate-300">${task.time}</span>
                 <span class="text-[11px] font-medium px-2 py-0.5 rounded-md border ${badgeStyle}">${task.category}</span>
+                ${statusChip}
               </div>
               <div class="task-title text-sm sm:text-[15px] font-semibold text-slate-100 leading-snug">${task.title}</div>
               <p class="text-xs sm:text-sm ${task.isHighlight ? 'text-cyan-300 font-medium' : 'text-slate-400'} mt-1 leading-relaxed">${task.desc}</p>
@@ -1476,24 +1558,38 @@
 
             const btnSuccess = document.createElement('button');
             btnSuccess.type = 'button';
-            btnSuccess.title = st === 'success' ? 'Batalkan Berhasil' : 'Tandai Berhasil';
-            btnSuccess.setAttribute('aria-label', 'Tandai Berhasil');
-            btnSuccess.className = `circle-btn w-10 h-10 rounded-full border-2 flex items-center justify-center cursor-pointer ${
+            btnSuccess.disabled = isDecided || isTimeLocked;
+            btnSuccess.title = isDecided
+              ? 'Status sudah terkunci'
+              : isTimeLocked
+              ? lockInfo.reason
+              : 'Tandai Berhasil';
+            btnSuccess.setAttribute('aria-label', btnSuccess.title);
+            btnSuccess.className = `circle-btn w-10 h-10 rounded-full border-2 flex items-center justify-center ${
               st === 'success'
-                ? 'bg-[#22c55e] border-[#4ade80] text-slate-950 shadow-lg shadow-[#22c55e]/30'
-                : 'bg-slate-950/80 border-slate-700 text-slate-400 hover:border-[#22c55e] hover:text-[#22c55e]'
+                ? 'bg-[#22c55e] border-[#4ade80] text-slate-950 shadow-lg shadow-[#22c55e]/30 cursor-not-allowed'
+                : isDecided || isTimeLocked
+                ? 'bg-slate-950/50 border-slate-800 text-slate-600 opacity-40 cursor-not-allowed'
+                : 'bg-slate-950/80 border-slate-700 text-slate-400 hover:border-[#22c55e] hover:text-[#22c55e] cursor-pointer'
             }`;
             btnSuccess.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
             btnSuccess.addEventListener('click', () => setCoreTaskStatus(task.id, 'success'));
 
             const btnFail = document.createElement('button');
             btnFail.type = 'button';
-            btnFail.title = st === 'fail' ? 'Batalkan Gagal' : 'Tandai Gagal';
-            btnFail.setAttribute('aria-label', 'Tandai Gagal');
-            btnFail.className = `circle-btn w-10 h-10 rounded-full border-2 flex items-center justify-center cursor-pointer ${
+            btnFail.disabled = isDecided || isTimeLocked;
+            btnFail.title = isDecided
+              ? 'Status sudah terkunci'
+              : isTimeLocked
+              ? lockInfo.reason
+              : 'Tandai Gagal';
+            btnFail.setAttribute('aria-label', btnFail.title);
+            btnFail.className = `circle-btn w-10 h-10 rounded-full border-2 flex items-center justify-center ${
               st === 'fail'
-                ? 'bg-[#ef4444] border-[#f87171] text-white shadow-lg shadow-[#ef4444]/30'
-                : 'bg-slate-950/80 border-slate-700 text-slate-400 hover:border-[#ef4444] hover:text-[#ef4444]'
+                ? 'bg-[#ef4444] border-[#f87171] text-white shadow-lg shadow-[#ef4444]/30 cursor-not-allowed'
+                : isDecided || isTimeLocked
+                ? 'bg-slate-950/50 border-slate-800 text-slate-600 opacity-40 cursor-not-allowed'
+                : 'bg-slate-950/80 border-slate-700 text-slate-400 hover:border-[#ef4444] hover:text-[#ef4444] cursor-pointer'
             }`;
             btnFail.innerHTML = '<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
             btnFail.addEventListener('click', () => setCoreTaskStatus(task.id, 'fail'));
@@ -1516,6 +1612,7 @@
         } else {
           record.customTasks.forEach(ct => {
             const st = ct.status || 'pending';
+            const isDecided = st === 'success' || st === 'fail';
             let rowClasses = 'bg-slate-950/75 border-slate-800';
             if (st === 'success') rowClasses = 'bg-[#22c55e]/[0.08] border-[#22c55e]/35 task-success';
             else if (st === 'fail') rowClasses = 'bg-[#ef4444]/[0.08] border-[#ef4444]/35 task-fail';
@@ -1523,41 +1620,66 @@
             const item = document.createElement('div');
             item.className = `flex items-center justify-between gap-3 p-3.5 rounded-xl border transition-all ${rowClasses}`;
 
+            const leftGroup = document.createElement('div');
+            leftGroup.className = 'flex-1 min-w-0 flex flex-wrap items-center gap-2';
+
             const textSpan = document.createElement('span');
-            textSpan.className = 'task-title text-sm font-medium text-slate-200 flex-1 min-w-0 break-words';
+            textSpan.className = 'task-title text-sm font-medium text-slate-200 break-words';
             textSpan.textContent = ct.text;
+            leftGroup.appendChild(textSpan);
+
+            if (isDecided) {
+              const lockTag = document.createElement('span');
+              lockTag.className = `inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-md border shrink-0 ${
+                st === 'success'
+                  ? 'bg-[#22c55e]/10 text-[#4ade80] border-[#22c55e]/25'
+                  : 'bg-[#ef4444]/10 text-[#f87171] border-[#ef4444]/25'
+              }`;
+              lockTag.innerHTML = `${LOCK_ICON_SVG} Terkunci`;
+              leftGroup.appendChild(lockTag);
+            }
 
             const rightGroup = document.createElement('div');
             rightGroup.className = 'flex items-center gap-1.5 shrink-0';
 
             const btnOk = document.createElement('button');
             btnOk.type = 'button';
-            btnOk.title = 'Berhasil';
-            btnOk.className = `circle-btn w-8 h-8 rounded-full border-2 flex items-center justify-center cursor-pointer ${
+            btnOk.disabled = isDecided;
+            btnOk.title = isDecided ? 'Status sudah terkunci' : 'Berhasil';
+            btnOk.className = `circle-btn w-8 h-8 rounded-full border-2 flex items-center justify-center ${
               st === 'success'
-                ? 'bg-[#22c55e] border-[#4ade80] text-slate-950'
-                : 'bg-slate-900 border-slate-700 text-slate-400 hover:border-[#22c55e] hover:text-[#22c55e]'
+                ? 'bg-[#22c55e] border-[#4ade80] text-slate-950 cursor-not-allowed'
+                : isDecided
+                ? 'bg-slate-900/50 border-slate-800 text-slate-600 opacity-40 cursor-not-allowed'
+                : 'bg-slate-900 border-slate-700 text-slate-400 hover:border-[#22c55e] hover:text-[#22c55e] cursor-pointer'
             }`;
             btnOk.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
             btnOk.addEventListener('click', () => setCustomTaskStatus(ct.id, 'success'));
 
             const btnNo = document.createElement('button');
             btnNo.type = 'button';
-            btnNo.title = 'Gagal';
-            btnNo.className = `circle-btn w-8 h-8 rounded-full border-2 flex items-center justify-center cursor-pointer ${
+            btnNo.disabled = isDecided;
+            btnNo.title = isDecided ? 'Status sudah terkunci' : 'Gagal';
+            btnNo.className = `circle-btn w-8 h-8 rounded-full border-2 flex items-center justify-center ${
               st === 'fail'
-                ? 'bg-[#ef4444] border-[#f87171] text-white'
-                : 'bg-slate-900 border-slate-700 text-slate-400 hover:border-[#ef4444] hover:text-[#ef4444]'
+                ? 'bg-[#ef4444] border-[#f87171] text-white cursor-not-allowed'
+                : isDecided
+                ? 'bg-slate-900/50 border-slate-800 text-slate-600 opacity-40 cursor-not-allowed'
+                : 'bg-slate-900 border-slate-700 text-slate-400 hover:border-[#ef4444] hover:text-[#ef4444] cursor-pointer'
             }`;
             btnNo.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>';
             btnNo.addEventListener('click', () => setCustomTaskStatus(ct.id, 'fail'));
 
             const btnDel = document.createElement('button');
             btnDel.type = 'button';
-            btnDel.title = 'Hapus tugas';
-            btnDel.className = 'p-1.5 ml-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer';
+            btnDel.disabled = isDecided;
+            btnDel.title = isDecided ? 'Target yang sudah terkunci tidak bisa dihapus' : 'Hapus tugas';
+            btnDel.className = isDecided
+              ? 'p-1.5 ml-1 rounded-lg text-slate-700 opacity-40 cursor-not-allowed'
+              : 'p-1.5 ml-1 rounded-lg text-slate-500 hover:text-rose-400 hover:bg-rose-500/10 transition cursor-pointer';
             btnDel.innerHTML = '<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>';
             btnDel.addEventListener('click', () => {
+              if (isDecided) return;
               const updated = getDayRecord(allData, selectedDateKey);
               updated.customTasks = updated.customTasks.filter(x => x.id !== ct.id);
               allData[selectedDateKey] = updated;
@@ -1570,7 +1692,7 @@
             rightGroup.appendChild(btnNo);
             rightGroup.appendChild(btnDel);
 
-            item.appendChild(textSpan);
+            item.appendChild(leftGroup);
             item.appendChild(rightGroup);
             customTaskList.appendChild(item);
           });
@@ -2087,9 +2209,14 @@
       });
 
       // =========================================================================
-      // 9. INISIALISASI
+      // 9. INISIALISASI & AUTO-REFRESH KUNCI WAKTU
       // =========================================================================
       renderChecklistTab();
+      setInterval(() => {
+        if (!panelChecklist.classList.contains('hidden')) {
+          renderChecklistTab();
+        }
+      }, 60000);
     })();
   </script>
 </body>
